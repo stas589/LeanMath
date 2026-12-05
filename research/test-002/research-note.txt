@@ -1,0 +1,7 @@
+IrvingLeather.irving_leather_pow_two — partial result, unrestricted bound still open.
+
+For n=2^k, index both sides by F_2^k. Let men rank offsets x+y by a common order D and women by its reverse. If the cosets of each subspace of a complete flag are contiguous in D, the stable-matching lattice is isomorphic to that for natural binary order.
+
+Proof idea: men assigned offset index >i form nested sets A_i invariant under d_i+d_(i+1). Conversely each such chain gives exactly one stable matching, pairing men in A_(i-1) minus A_i at offset d_i. Represent each A_i as a union of two-element translation orbits. Consecutive orbit layers constrain each other by intersection. Quotient by the first line of the flag. The full graph is recovered by doubling quotient vertices, inserting one vertex per quotient edge connected to both copies of its endpoints, and two boundary vertices per original boundary vertex on each applicable side (each connects to both copies). Thus the graph is independent of all child-order choices by induction.
+
+At n=8 this accounts for all 2,688 maximizing profiles found by exhaustive enumeration of the (8!)^2 pairs of arbitrary common offset orders. At n=16 it gives 10,321,920 labeled profiles with 195,472 stable matchings. A general upper bound for arbitrary preferences is still needed. Mathematical proof and local computational checks only; novelty unverified.
