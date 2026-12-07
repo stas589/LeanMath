@@ -359,4 +359,90 @@ theorem square_rival_lift {p n : ℕ} (hp : p.Prime) (hn : 1 < n) (ne : n ≠ p^
 #print axioms no_three_nested
 #print axioms gap_divisibility
 #print axioms square_rival_lift
+
+/-- Peeling a power of two removes just its largest divisor. -/
+private theorem two_pow_step (j : ℕ) :
+    value (2^(j+1)) = 2^(j+1)*value (2^j)+1 := by
+  have ds : (2^(j+1)).divisors = insert (2^(j+1)) (2^j).divisors := by
+    ext d
+    simp only [Nat.mem_divisors_prime_pow Nat.prime_two, Finset.mem_insert]
+    constructor
+    · rintro ⟨i,hi,rfl⟩
+      rcases Nat.eq_or_lt_of_le hi with h | h
+      · exact Or.inl (h ▸ rfl)
+      · exact Or.inr ⟨i,by omega,rfl⟩
+    · rintro (rfl | ⟨i,hi,rfl⟩)
+      · exact ⟨_,le_rfl,rfl⟩
+      · exact ⟨_,by omega,rfl⟩
+  unfold value
+  rw [ds]
+  apply append_max
+  intro d hd
+  have le := Nat.le_of_dvd (by positivity : 0 < 2^j) (Nat.dvd_of_mem_divisors hd)
+  have pos : 0 < 2^j := by positivity
+  rw [pow_succ]
+  omega
+
+private theorem two_pow_large (a : ℕ) (ha : 5 ≤ a) : (2^a)^3 ≤ value (2^a) := by
+  induction a, ha using Nat.le_induction with
+  | base => decide
+  | succ a ha ih =>
+    rw [two_pow_step, pow_succ 2 a]
+    have big : 8 ≤ 2^a := calc
+      8 = 2^3 := by decide
+      _ ≤ 2^a := Nat.pow_le_pow_right (by decide) (by omega)
+    have factor : 8 ≤ 2^a*2 := by omega
+    have le := Nat.mul_le_mul factor ih
+    nlinarith only [le]
+
+/-- Every square of a Mersenne prime is isolated in the entire sequence. -/
+theorem mersenne_square_isolated {p n s : ℕ} (hp : p.Prime) (hs : p+1 = 2^s)
+    (hn : 0 < n) (eq : a n = a (p^2)) : n = p^2 := by
+  by_contra ne
+  have pos := hp.pos
+  have large := hp.one_lt
+  have e : value n = p^2*(p+1)+1 := by
+    rw [a_eq_value hn, a_eq_value (by positivity : 0 < p^2), square_value hp] at eq
+    exact_mod_cast eq
+  have two : 1 < n := by
+    by_contra! h
+    have one : n=1 := by omega
+    rw [one, show value 1 = 1 by decide] at e
+    nlinarith
+  obtain ⟨k,hk,lk⟩ := square_rival_lift hp two ne eq
+  obtain ⟨a,_,en⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp
+    (show n ∣ 2^s from ⟨k,hs.symm.trans hk⟩)
+  obtain ⟨b,_,ek⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp
+    (show k ∣ 2^s from ⟨n,(hs.symm.trans hk).trans (Nat.mul_comm _ _)⟩)
+  subst n
+  have a2 : 2 ≤ a := by
+    by_contra! h
+    have low : a=0 ∨ a=1 := by omega
+    rcases low with rfl | rfl
+    · exact (by decide : ¬ 1 < 2^0) two
+    · rw [show value (2^1) = 3 by decide] at e
+      nlinarith
+  have b0 : b = 0 := by
+    by_contra nz
+    obtain ⟨i,hi⟩ := Nat.exists_eq_add_of_le a2
+    obtain ⟨j,hj⟩ := Nat.exists_eq_succ_of_ne_zero nz
+    have mf : (2^a).minFac = 2 := Nat.prime_two.pow_minFac (by omega)
+    have dh : 2 ∣ 2^a/(2^a).minFac := by
+      rw [mf,hi,pow_add]
+      exact ⟨2^i,by omega⟩
+    have dk : 2 ∣ k := by rw [ek,hj,pow_succ]; exact dvd_mul_left _ _
+    have congr := congrArg (· % 2) lk
+    rw [Nat.mod_mod_of_dvd _ dh, Nat.mod_mod_of_dvd _ dh,
+        Nat.mod_eq_zero_of_dvd dk] at congr
+    contradiction
+  have equal : p+1 = 2^a := by simpa [ek,b0] using hk
+  by_cases small : a < 5
+  · have ep : p = 2^a-1 := by omega
+    rw [ep] at e
+    interval_cases a <;> revert e <;> decide
+  · have bound := two_pow_large a (by omega)
+    rw [e,← equal] at bound
+    nlinarith
+
+#print axioms mersenne_square_isolated
 end EngelSupport
